@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1e5eff">
+<title>Orçamento Rápido</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: center;
+    background: #e8edf5; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #14213d;
+  }
+  .app {
+    width: 100%; max-width: 420px; min-height: 100vh; background: #f6f8fc;
+    display: flex; flex-direction: column;
+  }
+  @media (min-width: 500px) {
+    .app { min-height: 820px; max-height: 92vh; border-radius: 36px; box-shadow: 0 20px 60px rgba(20,33,61,.25); overflow: hidden; border: 8px solid #14213d; }
+  }
+  header { background: #1e5eff; color: #fff; padding: 28px 22px 70px; }
+  header h1 { margin: 0; font-size: 24px; }
+  header p { margin: 4px 0 0; opacity: .85; font-size: 15px; }
+  main { flex: 1; padding: 0 18px 18px; margin-top: -50px; overflow-y: auto; }
+  .card { background: #fff; border-radius: 22px; padding: 18px; box-shadow: 0 6px 20px rgba(20,33,61,.1); margin-bottom: 16px; }
+  .campo { margin-bottom: 18px; }
+  .campo:last-child { margin-bottom: 0; }
+  label { display: block; font-weight: 700; font-size: 16px; margin-bottom: 8px; }
+  .linha { display: flex; gap: 10px; align-items: center; }
+  .linha input {
+    flex: 1; min-width: 0; height: 60px; font-size: 26px; font-weight: 700; text-align: center;
+    border: 2px solid #d5dcea; border-radius: 16px; background: #f6f8fc; color: #14213d;
+  }
+  input:focus { outline: none; border-color: #1e5eff; background: #fff; }
+  .btn {
+    width: 60px; height: 60px; border: 0; border-radius: 16px; font-size: 30px; font-weight: 700;
+    background: #e3ebff; color: #1e5eff; cursor: pointer; flex-shrink: 0;
+  }
+  .btn:active { transform: scale(.93); background: #c9d8ff; }
+  .prefixo { position: relative; flex: 1; }
+  .prefixo span { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 700; color: #6b778f; }
+  .prefixo input { width: 100%; padding-left: 44px; text-align: center; }
+  .atalhos { display: flex; gap: 8px; margin-top: 10px; }
+  .atalhos button {
+    flex: 1; height: 48px; border: 2px solid #d5dcea; background: #fff; border-radius: 14px;
+    font-size: 16px; font-weight: 700; color: #14213d; cursor: pointer;
+  }
+  .atalhos button.ativo { background: #1e5eff; border-color: #1e5eff; color: #fff; }
+  .resultado { background: #14213d; color: #fff; }
+  .resultado .item { display: flex; justify-content: space-between; padding: 8px 0; font-size: 17px; opacity: .85; }
+  .resultado .total { border-top: 1px solid rgba(255,255,255,.2); margin-top: 8px; padding-top: 14px; opacity: 1; }
+  .total small { display: block; font-size: 15px; opacity: .8; }
+  .total strong { display: block; font-size: 42px; color: #5ef0a0; margin-top: 4px; }
+  .acoes { display: flex; gap: 10px; }
+  .acao {
+    flex: 1; height: 62px; border: 0; border-radius: 18px; font-size: 18px; font-weight: 700; cursor: pointer;
+  }
+  .acao:active { transform: scale(.97); }
+  .copiar { background: #1e5eff; color: #fff; }
+  .limpar { background: #ffe3e3; color: #c0262d; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>💼 Orçamento Rápido</h1>
+    <p>Calcule o preço do seu serviço</p>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="campo">
+        <label for="horas">⏱️ Horas trabalhadas</label>
+        <div class="linha">
+          <button class="btn" data-alvo="horas" data-passo="-0.5" aria-label="Diminuir horas">−</button>
+          <input id="horas" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0">
+          <button class="btn" data-alvo="horas" data-passo="0.5" aria-label="Aumentar horas">+</button>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="valor">💵 Valor da hora</label>
+        <div class="linha">
+          <button class="btn" data-alvo="valor" data-passo="-10" aria-label="Diminuir valor">−</button>
+          <div class="prefixo"><span>R$</span><input id="valor" type="number" inputmode="decimal" min="0" step="1" placeholder="0"></div>
+          <button class="btn" data-alvo="valor" data-passo="10" aria-label="Aumentar valor">+</button>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="taxa">📈 Taxa (%)</label>
+        <div class="linha">
+          <button class="btn" data-alvo="taxa" data-passo="-1" aria-label="Diminuir taxa">−</button>
+          <input id="taxa" type="number" inputmode="decimal" min="0" step="1" placeholder="0">
+          <button class="btn" data-alvo="taxa" data-passo="1" aria-label="Aumentar taxa">+</button>
+        </div>
+        <div class="atalhos" id="atalhos">
+          <button data-taxa="0">0%</button>
+          <button data-taxa="5">5%</button>
+          <button data-taxa="10">10%</button>
+          <button data-taxa="20">20%</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card resultado">
+      <div class="item"><span>Subtotal</span><span id="subtotal">R$ 0,00</span></div>
+      <div class="item"><span>Taxa</span><span id="valorTaxa">R$ 0,00</span></div>
+      <div class="item total"><small>Preço final</small><strong id="total">R$ 0,00</strong></div>
+    </div>
+
+    <div class="acoes">
+      <button class="acao limpar" id="limpar">🗑️ Limpar</button>
+      <button class="acao copiar" id="copiar">📋 Copiar</button>
+    </div>
+  </main>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const moeda = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const num = id => Math.max(0, parseFloat($(id).value) || 0);
+  let ultimo = '';
+
+  function calcular() {
+    const horas = num('horas'), valor = num('valor'), taxa = num('taxa');
+    const sub = horas * valor, t = sub * taxa / 100, total = sub + t;
+    $('subtotal').textContent = moeda(sub);
+    $('valorTaxa').textContent = moeda(t);
+    $('total').textContent = moeda(total);
+    document.querySelectorAll('#atalhos button').forEach(b =>
+      b.classList.toggle('ativo', $('taxa').value !== '' && +b.dataset.taxa === taxa));
+    ultimo = `Orçamento\n${horas} h × ${moeda(valor)} = ${moeda(sub)}\nTaxa (${taxa}%): ${moeda(t)}\nTotal: ${moeda(total)}`;
+  }
+
+  document.querySelectorAll('.btn').forEach(b => b.addEventListener('click', () => {
+    const el = $(b.dataset.alvo);
+    const v = Math.max(0, Math.round(((parseFloat(el.value) || 0) + parseFloat(b.dataset.passo)) * 100) / 100);
+    el.value = v; calcular();
+  }));
+  document.querySelectorAll('#atalhos button').forEach(b => b.addEventListener('click', () => {
+    $('taxa').value = b.dataset.taxa; calcular();
+  }));
+  ['horas', 'valor', 'taxa'].forEach(id => $(id).addEventListener('input', calcular));
+
+  $('limpar').addEventListener('click', () => {
+    ['horas', 'valor', 'taxa'].forEach(id => $(id).value = ''); calcular();
+  });
+  $('copiar').addEventListener('click', async () => {
+    const btn = $('copiar');
+    try { await navigator.clipboard.writeText(ultimo); btn.textContent = '✅ Copiado!'; }
+    catch { btn.textContent = '⚠️ Não foi possível'; }
+    setTimeout(() => btn.textContent = '📋 Copiar', 1500);
+  });
+  calcular();
+</script>
+</body>
+</html>
