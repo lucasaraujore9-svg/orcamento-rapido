@@ -61,6 +61,16 @@
   .acao:active { transform: scale(.97); }
   .copiar { background: #1e5eff; color: #fff; }
   .limpar { background: #ffe3e3; color: #c0262d; }
+  .salvar { display: block; width: 100%; margin-bottom: 10px; background: #12855a; color: #fff; }
+  .salvos { margin: 16px 0 0; }
+  .salvos h2 { margin: 0 0 6px; font-size: 18px; }
+  .salvos ul { list-style: none; margin: 0; padding: 0; }
+  .salvos li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #e3e8f2; }
+  .salvos li div { flex: 1; min-width: 0; }
+  .salvos li strong { display: block; font-size: 20px; }
+  .salvos li small { color: #6b778f; font-size: 14px; }
+  .apagar { height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #ffe3e3; color: #c0262d; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .vazio { margin: 0; color: #6b778f; font-size: 15px; }
 </style>
 </head>
 <body>
@@ -112,10 +122,17 @@
       <div class="item total"><small>Preço final</small><strong id="total">R$ 0,00</strong></div>
     </div>
 
+    <button class="acao salvar" id="salvar">💾 Salvar orçamento</button>
     <div class="acoes">
       <button class="acao limpar" id="limpar">🗑️ Limpar</button>
       <button class="acao copiar" id="copiar">📋 Copiar</button>
     </div>
+
+    <section class="card salvos">
+      <h2>🗂️ Orçamentos salvos</h2>
+      <p class="vazio" id="vazio">Nenhum orçamento salvo ainda.</p>
+      <ul id="lista"></ul>
+    </section>
   </main>
 </div>
 
@@ -156,6 +173,58 @@
     setTimeout(() => btn.textContent = '📋 Copiar', 1500);
   });
   calcular();
+
+  const CHAVE = 'orcamento-rapido:salvos';
+  function lerSalvos() {
+    try {
+      const dados = JSON.parse(localStorage.getItem(CHAVE));
+      return Array.isArray(dados) ? dados : [];
+    } catch { return []; }
+  }
+  function gravarSalvos(salvos) {
+    try { localStorage.setItem(CHAVE, JSON.stringify(salvos)); return true; }
+    catch { return false; }
+  }
+  function mostrarSalvos() {
+    const salvos = lerSalvos();
+    $('vazio').hidden = salvos.length > 0;
+    $('lista').replaceChildren(...salvos.map(o => {
+      const li = document.createElement('li');
+      const info = document.createElement('div');
+      const total = document.createElement('strong');
+      const data = document.createElement('small');
+      const apagar = document.createElement('button');
+      total.textContent = moeda(o.total);
+      data.textContent = new Date(o.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+      apagar.className = 'apagar';
+      apagar.textContent = 'Apagar';
+      apagar.addEventListener('click', () => {
+        if (!confirm(`Apagar o orçamento de ${total.textContent} (${data.textContent})?`)) return;
+        gravarSalvos(lerSalvos().filter(s => s.id !== o.id));
+        mostrarSalvos();
+      });
+      info.append(total, data);
+      li.append(info, apagar);
+      return li;
+    }));
+  }
+
+  $('salvar').addEventListener('click', () => {
+    const horas = num('horas'), valor = num('valor'), taxa = num('taxa');
+    const total = horas * valor * (1 + taxa / 100);
+    const btn = $('salvar');
+    if (total <= 0) btn.textContent = '⚠️ Preencha horas e valor';
+    else {
+      const agora = Date.now();
+      const ok = gravarSalvos([{ id: `${agora}-${Math.random()}`, data: agora, horas, valor, taxa, total }, ...lerSalvos()]);
+      btn.textContent = ok ? '✅ Salvo!' : '⚠️ Não foi possível salvar';
+      mostrarSalvos();
+    }
+    setTimeout(() => btn.textContent = '💾 Salvar orçamento', 1500);
+  });
+  // Mantém a lista em dia se o app estiver aberto em outra aba.
+  window.addEventListener('storage', mostrarSalvos);
+  mostrarSalvos();
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
